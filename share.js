@@ -1,28 +1,169 @@
-// Keep the project subdirectory when the site is hosted on GitHub Pages.
-const shareDialog = document.querySelector("dialog");
-const address = shareDialog.querySelector("input");
-const copyButton = document.querySelector("#copy");
-const statusLabel = copyButton.querySelector("span");
+const menu = document.querySelector('.menu');
+const nav = document.querySelector('nav');
+const dialog = document.querySelector('dialog');
+const address = dialog.querySelector('input');
+const copy = document.querySelector('#copy');
+const message = dialog.querySelector('[role=status]');
 
-document.querySelector("#share").addEventListener("click", () => {
-  const page = new URL(window.location.href);
-  page.search = "";
-  page.hash = "";
-  page.pathname = page.pathname.replace(/\/index\.html$/, "/");
-  address.value = page.href;
-  statusLabel.textContent = "Copy link";
-  shareDialog.showModal();
+menu.hidden = false;
+function toggleMenu(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  if (open) nav.querySelector('a').focus({preventScroll:true});
+}
+menu.addEventListener('click', () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target)) toggleMenu(false);
 });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+document.querySelector('.masthead').addEventListener('focusout', event => {
+  if (!event.currentTarget.contains(event.relatedTarget)) toggleMenu(false);
+});
+matchMedia('(max-width:800px)').addEventListener('change', () => toggleMenu(false));
 
-document.querySelector("#close").addEventListener("click", () => shareDialog.close());
-address.addEventListener("focus", () => address.select());
-copyButton.addEventListener("click", async () => {
+document.querySelectorAll('.share').forEach(button => {
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const link = new URL(location.href);
+    link.hash = '';
+    link.search = '';
+    link.pathname = link.pathname.replace(/\/index\.html$/, '/');
+    address.value = link.href;
+    message.textContent = '';
+    dialog.showModal();
+  });
+});
+address.addEventListener('focus', () => address.select());
+copy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(address.value);
-    statusLabel.textContent = "Link copied";
+    message.textContent = 'Link copied';
   } catch {
     address.focus();
     address.select();
-    statusLabel.textContent = "Select and copy the link above";
+    message.textContent = 'Select and copy the link above.';
   }
 });
+dialog.addEventListener('click', event => {
+  if (event.target !== dialog) return;
+  const bounds = dialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+});
+
+// Scroll and pointer effects are optional. Content is visible before enhancement.
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+const finePointer = matchMedia('(pointer: fine) and (hover: hover)');
+const hero = document.querySelector('.hero');
+const stage = hero.querySelector('.stage');
+const sculpture = hero.querySelector('.sculpture');
+const fragments = hero.querySelector('.stones');
+const dust = hero.querySelector('.dust');
+const title = hero.querySelector('.hero-content');
+const portrait = document.querySelector('.portrait');
+
+function addDust() {
+  if (dust.childElementCount) return;
+  const count = finePointer.matches ? 96 : 32;
+  for (let i = 0; i < count; i++) {
+    const particle = document.createElement('i');
+    particle.style.left = Math.random() * 100 + '%';
+    particle.style.top = Math.random() * 82 + '%';
+    particle.style.opacity = Math.random() * .65;
+    particle.style.transform = 'scale(' + (.3 + Math.random() * .7) + ')';
+    dust.append(particle);
+  }
+}
+
+if ('IntersectionObserver' in window) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('revealed');
+      reveal.unobserve(entry.target);
+    }
+  }, {rootMargin: '0px 0px -4%'});
+  document.querySelectorAll('[data-reveal]').forEach(section => reveal.observe(section));
+}
+
+// Fade the title, then carry the sculpture down toward the artist column.
+let frame;
+let height;
+let offset;
+let lastProgress;
+const clamp = value => Math.max(0, Math.min(1, value));
+function paintScroll() {
+  frame = null;
+  const progress = clamp(window.scrollY / height);
+  if (progress === lastProgress) return;
+  lastProgress = progress;
+  const fade = clamp((progress - .15) / .72);
+  hero.classList.toggle('offscreen', progress === 1);
+  title.style.opacity = 1 - clamp(progress * 2.5);
+  stage.style.opacity = 1 - fade;
+  stage.style.transform = 'translate3d(' + offset * fade + 'px,' + height * progress * .54 + 'px,0) scale(' + (1 - fade * .22) + ')';
+}
+function requestPaint() {
+  if (!frame) frame = requestAnimationFrame(paintScroll);
+}
+function measure() {
+  height = hero.offsetHeight;
+  const bounds = portrait.getBoundingClientRect();
+  offset = bounds.x + bounds.width / 2 - hero.clientWidth / 2;
+  lastProgress = null;
+  requestPaint();
+}
+
+function parallax(event) {
+  const x = 2 * event.clientX / hero.clientWidth - 1;
+  const y = 2 * event.clientY / height - 1;
+  for (const [layer,depth] of [[sculpture,8],[fragments,-15],[dust,12]]) {
+    layer.style.transform = 'translate3d(' + x*depth + 'px,' + y*depth + 'px,0)';
+  }
+}
+function magnet(event) {
+  const button = event.currentTarget;
+  const x = event.offsetX / button.offsetWidth - .5;
+  const y = event.offsetY / button.offsetHeight - .5;
+  button.style.transform = 'translate(' + x*9 + 'px,' + y*6 + 'px)';
+}
+function resetButton(event) {
+  event.currentTarget.style.transform = '';
+}
+function resetDepth() {
+  for (const layer of [sculpture,fragments,dust]) layer.style.transform = '';
+}
+function configureEffects() {
+  const pointer = motion.matches && finePointer.matches;
+  const listen = pointer ? 'addEventListener' : 'removeEventListener';
+  hero[listen]('pointermove', parallax);
+  hero[listen]('pointerleave', resetDepth);
+  hero.querySelectorAll('.action').forEach(button => {
+    button[listen]('pointermove', magnet);
+    button[listen]('pointerleave', resetButton);
+    button.style.transform = '';
+  });
+  resetDepth();
+  if (motion.matches) {
+    addDust();
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', requestPaint, {passive:true});
+  } else {
+    window.removeEventListener('resize', measure);
+    window.removeEventListener('scroll', requestPaint);
+    cancelAnimationFrame(frame);
+    frame = null;
+    stage.style.transform = '';
+    stage.style.opacity = '';
+    title.style.opacity = '';
+    dust.replaceChildren();
+  }
+}
+configureEffects();
+motion.addEventListener('change', configureEffects);
+finePointer.addEventListener('change', configureEffects);

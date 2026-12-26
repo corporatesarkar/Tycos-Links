@@ -1,30 +1,16 @@
 # TYCOS MUSIC
 
-A music and artwork landing page with six links, a record sleeve, the Ice theme and a share dialog. It uses plain HTML, CSS and JavaScript. All artwork and icons are included.
+A static artist and link sharing page for Tycos. No build, package installation or external font service is required.
 
 ## Preview
 
-Open `index.html` in your browser. To test sharing with a local URL, run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open [the local page](http://127.0.0.1:8080/). The Share button copies the current address, so use the published site when sending links to listeners.
+Open `index.html` directly, or run `python3 -m http.server 8080 --bind 127.0.0.1` in the project folder and visit [localhost](http://127.0.0.1:8080/). Share copies the current page URL, so local previews copy a local address.
 
-## Upload to GitHub
+## Editing
 
-1. Extract the ZIP. Create a repository such as `tycosmusic`. Choose **Private** if you only want to store the source.
-2. Upload the extracted files together to the repository root. Confirm that `index.html` appears at the top level beside `styles.css`, `share.js`, `favicon.svg` and `tycos.webp`.
-3. Commit your changes.
+- In `index.html`, edit the artist information under `#artist`, the six destinations under `#music`, and the email address under `#bookings`. If changing social URLs, update the matching links under `#visuals` and in the footer too.
+- The biography uses the alternate marble bust. To use a genuine portrait, put the photo in `assets/` and update the image source, dimensions and alternative text inside `.portrait`.
+- `styles.css` contains the palette, lettering, layout, responsive breakpoints and animations. `share.js` handles the mobile menu, copy dialog and optional motion.
+- The runtime files are `index.html`, `styles.css`, `share.js`, `favicon.svg` and the complete `assets/` directory. Keep their relative paths intact.
 
-## Optional publishing
-
-If you want a public page, open **Settings → Pages** in a repository that supports GitHub Pages. Choose **Deploy from a branch**, select your branch (usually `main`) and choose **/(root)**. Save, then use the URL GitHub shows after deployment. Check the site's visibility before sharing.
-
-[GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-## Edit your page
-
-- To change a destination, find its existing URL in `index.html` and replace the value inside the corresponding `href` quotes. Commit the edited file.
-- To change the theme, replace `page Ice` with `page Acid`, `page Orchid` or `page Amber` in `index.html`.
-- To update the sleeve, replace `tycos.webp` with a square WebP using the same filename.
-- This static edition is independent of the hosted owner editor. Changes made in one copy do not affect the other.
-
-## Credits
-
-The share, play, close and link icons come from Lucide. See `LUCIDE-LICENSE.txt`. Platform names and marks belong to their respective owners.
+Cinzel, Cormorant Garamond and Manrope are bundled under the SIL Open Font License. See `assets/fonts/` for the license files. Platform marks belong to their respective owners.
