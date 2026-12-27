@@ -1,18 +1,25 @@
 const menu = document.querySelector('.menu');
-const nav = document.querySelector('nav');
+const nav = document.getElementById('navigation');
+const masthead = document.querySelector('.masthead');
 const dialog = document.querySelector('dialog');
 const address = dialog.querySelector('input');
 const copy = document.querySelector('#copy');
 const message = dialog.querySelector('[role=status]');
 
 menu.hidden = false;
-function toggleMenu(open) {
+function toggleMenu(open, focusFirst = false) {
   menu.setAttribute('aria-expanded', String(open));
-  if (open) nav.querySelector('a').focus({preventScroll:true});
+  if (open && focusFirst) nav.querySelector('a').focus({preventScroll:true});
 }
-menu.addEventListener('click', () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true'));
+menu.addEventListener('click', event => {
+  toggleMenu(menu.getAttribute('aria-expanded') !== 'true', event.detail === 0);
+});
+// Let the link's native action handle the fragment, smooth scroll and Back.
+nav.addEventListener('click', event => {
+  if (event.target.closest('a[href^="#"]')) toggleMenu(false);
+});
 document.addEventListener('click', event => {
-  if (!menu.contains(event.target)) toggleMenu(false);
+  if (!menu.contains(event.target) && !nav.contains(event.target)) toggleMenu(false);
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
@@ -20,8 +27,10 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
-document.querySelector('.masthead').addEventListener('focusout', event => {
-  if (!event.currentTarget.contains(event.relatedTarget)) toggleMenu(false);
+// A touch can blur the focused link before click, with no relatedTarget.
+// Only dismiss on a confirmed focus move outside the header.
+document.addEventListener('focusin', event => {
+  if (!masthead.contains(event.target)) toggleMenu(false);
 });
 matchMedia('(max-width:800px)').addEventListener('change', () => toggleMenu(false));
 
