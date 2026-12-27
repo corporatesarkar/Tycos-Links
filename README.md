@@ -9,7 +9,7 @@ Open `index.html` directly, or run `python3 -m http.server 8080 --bind 127.0.0.1
 ## Editing
 
 - In `index.html`, edit the artist information under `#artist`, the six destinations under `#music`, and the email address under `#bookings`. If changing social URLs, update the matching links under `#visuals` and in the footer too.
-- The biography uses the alternate marble bust. To use a genuine portrait, put the photo in `assets/` and update the image source, dimensions and alternative text inside `.portrait`.
+- The biography and signature use WebP copies of the original photos in `artist-photos/`. The site applies monochrome grading and cropping in CSS.
 - `styles.css` contains the palette, lettering, layout, responsive breakpoints and animations. `share.js` handles the mobile menu, copy dialog and optional motion.
 - The runtime files are `index.html`, `styles.css`, `share.js`, `favicon.svg` and the complete `assets/` directory. Keep their relative paths intact.
 

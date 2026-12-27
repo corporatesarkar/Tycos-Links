@@ -77,7 +77,7 @@ const portrait = document.querySelector('.portrait');
 
 function addDust() {
   if (dust.childElementCount) return;
-  const count = finePointer.matches ? 96 : 32;
+  const count = finePointer.matches ? 56 : 20;
   for (let i = 0; i < count; i++) {
     const particle = document.createElement('i');
     particle.style.left = Math.random() * 100 + '%';
@@ -92,11 +92,18 @@ if ('IntersectionObserver' in window) {
   const reveal = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.classList.add('revealed');
+      if (!entry.target.matches(':focus-within')) entry.target.classList.add('revealed');
       reveal.unobserve(entry.target);
     }
   }, {rootMargin: '0px 0px -4%'});
-  document.querySelectorAll('[data-reveal]').forEach(section => reveal.observe(section));
+  document.querySelectorAll('[data-reveal]').forEach(section => {
+    reveal.observe(section);
+    // Finish the entrance permanently if keyboard focus arrives early.
+    section.addEventListener('focusin', () => {
+      reveal.unobserve(section);
+      section.classList.remove('revealed');
+    }, {once:true});
+  });
 }
 
 // Fade the title, then carry the sculpture down toward the artist column.
@@ -112,7 +119,9 @@ function paintScroll() {
   lastProgress = progress;
   const fade = clamp((progress - .15) / .72);
   hero.classList.toggle('offscreen', progress === 1);
-  title.style.opacity = 1 - clamp(progress * 2.5);
+  const opacity = 1 - clamp(progress * 2.5);
+  title.style.opacity = opacity;
+  title.classList.toggle('faded', opacity === 0);
   stage.style.opacity = 1 - fade;
   stage.style.transform = 'translate3d(' + offset * fade + 'px,' + height * progress * .54 + 'px,0) scale(' + (1 - fade * .22) + ')';
 }
@@ -127,9 +136,17 @@ function measure() {
   requestPaint();
 }
 
+let pointerFrame;
+let pointerX, pointerY;
 function parallax(event) {
-  const x = 2 * event.clientX / hero.clientWidth - 1;
-  const y = 2 * event.clientY / height - 1;
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  if (!pointerFrame) pointerFrame = requestAnimationFrame(paintDepth);
+}
+function paintDepth() {
+  pointerFrame = null;
+  const x = 2 * pointerX / hero.clientWidth - 1;
+  const y = 2 * pointerY / height - 1;
   for (const [layer,depth] of [[sculpture,8],[fragments,-15],[dust,12]]) {
     layer.style.transform = 'translate3d(' + x*depth + 'px,' + y*depth + 'px,0)';
   }
@@ -144,6 +161,8 @@ function resetButton(event) {
   event.currentTarget.style.transform = '';
 }
 function resetDepth() {
+  cancelAnimationFrame(pointerFrame);
+  pointerFrame = null;
   for (const layer of [sculpture,fragments,dust]) layer.style.transform = '';
 }
 function configureEffects() {
@@ -170,6 +189,7 @@ function configureEffects() {
     stage.style.transform = '';
     stage.style.opacity = '';
     title.style.opacity = '';
+    title.classList.remove('faded');
     dust.replaceChildren();
   }
 }
