@@ -1,16 +1,7 @@
-# TYCOS MUSIC
+# Tycos Music
 
-A static artist and link sharing page for Tycos. No build, package installation or external font service is required.
+Static artist site. Open index.html or run `python3 -m http.server 8080 --bind 127.0.0.1` and visit http://127.0.0.1:8080/.
 
-## Preview
+Edit the biography, platform URLs and booking address in index.html. Platform links appear in the cover strip and music index. The cover uses Red Haze DJ Booth.png and the Artist section uses South Asian Man in Leather Jacket.png. CSS controls the framing for each screen size. Source photographs stay in artist-photos/ and the site serves the WebP files in assets/.
 
-Open `index.html` directly, or run `python3 -m http.server 8080 --bind 127.0.0.1` in the project folder and visit [localhost](http://127.0.0.1:8080/). Share copies the current page URL, so local previews copy a local address.
-
-## Editing
-
-- In `index.html`, edit the artist information under `#artist`, the six destinations under `#music`, and the email address under `#bookings`. If changing social URLs, update the matching links under `#visuals` and in the footer too.
-- The biography and signature use WebP copies of the original photos in `artist-photos/`. The site applies monochrome grading and cropping in CSS.
-- `styles.css` contains the palette, lettering, layout, responsive breakpoints and animations. `share.js` handles the mobile menu, copy dialog and optional motion.
-- The runtime files are `index.html`, `styles.css`, `share.js`, `favicon.svg` and the complete `assets/` directory. Keep their relative paths intact.
-
-Cinzel, Cormorant Garamond and Manrope are bundled under the SIL Open Font License. See `assets/fonts/` for the license files. Platform marks belong to their respective owners.
+styles.css controls layout, typography and motion. share.js handles the menu, sharing and section entrances. The three bundled typefaces are licensed under the SIL Open Font License in assets/fonts/.

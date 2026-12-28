@@ -64,135 +64,20 @@ dialog.addEventListener('click', event => {
       event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
 });
 
-// Scroll and pointer effects are optional. Content is visible before enhancement.
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-const finePointer = matchMedia('(pointer: fine) and (hover: hover)');
-const hero = document.querySelector('.hero');
-const stage = hero.querySelector('.stage');
-const sculpture = hero.querySelector('.sculpture');
-const fragments = hero.querySelector('.stones');
-const dust = hero.querySelector('.dust');
-const title = hero.querySelector('.hero-content');
-const portrait = document.querySelector('.portrait');
-
-function addDust() {
-  if (dust.childElementCount) return;
-  const count = finePointer.matches ? 56 : 20;
-  for (let i = 0; i < count; i++) {
-    const particle = document.createElement('i');
-    particle.style.left = Math.random() * 100 + '%';
-    particle.style.top = Math.random() * 82 + '%';
-    particle.style.opacity = Math.random() * .65;
-    particle.style.transform = 'scale(' + (.3 + Math.random() * .7) + ')';
-    dust.append(particle);
-  }
-}
-
-if ('IntersectionObserver' in window) {
-  const reveal = new IntersectionObserver(entries => {
+// Keep content visible without JavaScript and when motion is reduced.
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      if (!entry.target.matches(':focus-within')) entry.target.classList.add('revealed');
-      reveal.unobserve(entry.target);
+      observer.unobserve(entry.target);
+      if (!entry.target.matches(':focus-within')) entry.target.classList.add('enter');
     }
-  }, {rootMargin: '0px 0px -4%'});
+  });
   document.querySelectorAll('[data-reveal]').forEach(section => {
-    reveal.observe(section);
-    // Finish the entrance permanently if keyboard focus arrives early.
+    observer.observe(section);
     section.addEventListener('focusin', () => {
-      reveal.unobserve(section);
-      section.classList.remove('revealed');
+      observer.unobserve(section);
+      section.classList.remove('enter');
     }, {once:true});
   });
 }
-
-// Fade the title, then carry the sculpture down toward the artist column.
-let frame;
-let height;
-let offset;
-let lastProgress;
-const clamp = value => Math.max(0, Math.min(1, value));
-function paintScroll() {
-  frame = null;
-  const progress = clamp(window.scrollY / height);
-  if (progress === lastProgress) return;
-  lastProgress = progress;
-  const fade = clamp((progress - .15) / .72);
-  hero.classList.toggle('offscreen', progress === 1);
-  const opacity = 1 - clamp(progress * 2.5);
-  title.style.opacity = opacity;
-  title.classList.toggle('faded', opacity === 0);
-  stage.style.opacity = 1 - fade;
-  stage.style.transform = 'translate3d(' + offset * fade + 'px,' + height * progress * .54 + 'px,0) scale(' + (1 - fade * .22) + ')';
-}
-function requestPaint() {
-  if (!frame) frame = requestAnimationFrame(paintScroll);
-}
-function measure() {
-  height = hero.offsetHeight;
-  const bounds = portrait.getBoundingClientRect();
-  offset = bounds.x + bounds.width / 2 - hero.clientWidth / 2;
-  lastProgress = null;
-  requestPaint();
-}
-
-let pointerFrame;
-let pointerX, pointerY;
-function parallax(event) {
-  pointerX = event.clientX;
-  pointerY = event.clientY;
-  if (!pointerFrame) pointerFrame = requestAnimationFrame(paintDepth);
-}
-function paintDepth() {
-  pointerFrame = null;
-  const x = 2 * pointerX / hero.clientWidth - 1;
-  const y = 2 * pointerY / height - 1;
-  for (const [layer,depth] of [[sculpture,8],[fragments,-15],[dust,12]]) {
-    layer.style.transform = 'translate3d(' + x*depth + 'px,' + y*depth + 'px,0)';
-  }
-}
-function magnet(event) {
-  const button = event.currentTarget;
-  const x = event.offsetX / button.offsetWidth - .5;
-  const y = event.offsetY / button.offsetHeight - .5;
-  button.style.transform = 'translate(' + x*9 + 'px,' + y*6 + 'px)';
-}
-function resetButton(event) {
-  event.currentTarget.style.transform = '';
-}
-function resetDepth() {
-  cancelAnimationFrame(pointerFrame);
-  pointerFrame = null;
-  for (const layer of [sculpture,fragments,dust]) layer.style.transform = '';
-}
-function configureEffects() {
-  const pointer = motion.matches && finePointer.matches;
-  const listen = pointer ? 'addEventListener' : 'removeEventListener';
-  hero[listen]('pointermove', parallax);
-  hero[listen]('pointerleave', resetDepth);
-  hero.querySelectorAll('.action').forEach(button => {
-    button[listen]('pointermove', magnet);
-    button[listen]('pointerleave', resetButton);
-    button.style.transform = '';
-  });
-  resetDepth();
-  if (motion.matches) {
-    addDust();
-    measure();
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', requestPaint, {passive:true});
-  } else {
-    window.removeEventListener('resize', measure);
-    window.removeEventListener('scroll', requestPaint);
-    cancelAnimationFrame(frame);
-    frame = null;
-    stage.style.transform = '';
-    stage.style.opacity = '';
-    title.style.opacity = '';
-    title.classList.remove('faded');
-    dust.replaceChildren();
-  }
-}
-configureEffects();
-motion.addEventListener('change', configureEffects);
-finePointer.addEventListener('change', configureEffects);
